@@ -1,26 +1,10 @@
 import os
+from modelos import Cartao
+
+cartoes = []
+
 
 compras = []
-try:
-    with open('compras.txt', 'r', encoding='utf-8') as arquivo:
-        for linha in arquivo:
-            linha = linha.strip()
-            if not linha:
-                continue
-
-            partes = linha.split(',')
-            cartao, valor_str, data, cliente, categoria = partes
-            valor = float(valor_str)
-            
-            compras.append({
-                'cartao': cartao,
-                'valor': valor,
-                'data': data,
-                'cliente': cliente,
-                'categoria': categoria
-            })
-except FileNotFoundError:
-    pass
 
 print("""
 ╭━━╮╱╱╱╱╭╮╱╱╱╭━━━╮╱╱╱╱╱╱╭╮
@@ -36,10 +20,9 @@ print("""
 print('# MENU #\n')
 print('1 - Cadastrar nova compra')
 print('2 - Listar compras')
-print('3 - Cancelar compra')
-print('4 - Calcular total gasto')
-print('5 - Gastos por categoria')
-print('6 - Salvar compras em arquivo')
+print('3 - Cadastrar novo cartão')
+print('4 - Listar cartões')
+print('5 - Alterar dados do cartão')
 print('99 - Sair\n\n')
 
 opcao_escolhida = int(input('Escolha uma opção: '))
@@ -74,70 +57,43 @@ while opcao_escolhida != 99:
                 print(f"Cartão: {compra['cartao']}, Valor: R$ {compra['valor']:.2f}, Data: {compra['data']}, Cliente: {compra['cliente']}, Categoria: {compra['categoria']}")
             print()
     elif opcao_escolhida == 3:
-        if len(compras) == 0:
-            print('Nenhuma compra cadastrada para cancelar!\n')
-        else:
-            cartao = input('Informe o cartão usado na compra: ')
-            valor = float(input('Informe o valor da compra: R$ '))
+        numero = input('Informe o número do cartão: ')
+        titular = input('Informe o nome do titular do cartão: ')
 
-            compra_encontrada = False
-            for compra in compras:
-                if compra['cartao'] == cartao and compra['valor'] == valor:
-                    compras.remove(compra)
-                    compra_encontrada = True
+        novo_cartao = Cartao(numero, titular)
+        cartoes.append(novo_cartao)
 
-                    print(f'Compra de R$ {valor:.2f} cancelada no cartão {cartao}!\n')
-                    break
-            
-            if not compra_encontrada:
-                print(f'Compra de valor R$ {valor:.2f} no cartão {cartao} não localizada.\n')
+        print(f'Cartão {numero} cadastrado com sucesso!\n')
     elif opcao_escolhida == 4:
-        if len(compras) == 0:
-            print('Nenhuma compra cadastrada para calcular o total gasto!\n')
+        if len(cartoes) == 0:
+            print('Nenhum cartão cadastrado!\n')
         else:
-            cartao = input('Informe o cartão para calcular o total gasto: ')
+            print('Cartões cadastrados:')
 
-            total = 0
-            for compra in compras:
-                if compra['cartao'] == cartao:
-                    total += compra['valor']
+            for cartao in cartoes:
+                print(f'Número: {cartao._numero}, Titular: {cartao._titular}')
             
-            if total == 0:
-                print(f'Cartão {cartao} não efetuou nenhuma compra\n')
-            else:
-                print(f'Total gasto: R$ {total:.2f}\n')
+            print()
     elif opcao_escolhida == 5:
-        if len(compras) == 0:
-            print('Nenhuma compra cadastrada para calcular gastos por categoria!\n')
-        else:
-            cartao = input('Informe o cartão para calcular gastos por categoria: ')
+        numero = input('Informe o número do cartão a ser alterado: ')
+        encontrado = False
 
-            total_por_categoria = {}
-            for compra in compras:
-                if compra['cartao'] == cartao:
-                    categoria = compra['categoria']
+        for cartao in cartoes:
+            if numero == cartao._numero:
+                encontrado = True
 
-                    if categoria not in total_por_categoria:
-                        total_por_categoria[categoria] = 0
+                novo_numero = input('Informe o novo número (deixe em branco para manter o atual): ')
+                if novo_numero != '':
+                    cartao._numero = novo_numero
+    
+                novo_titular = input('Informe o novo titular (deixe em branco para manter o atual): ')
+                if novo_titular != '':
+                    cartao._titular = novo_titular
 
-                    total_por_categoria[categoria] += compra['valor']
+                print('Dados do cartão alterados com sucesso!')
 
-            if len(total_por_categoria) == 0:
-                print(f'Cartão {cartao} não efetuou nenhuma compra\n')
-            else:
-                for categoria, total in total_por_categoria.items():
-                    print(f'{categoria}: R$ {total:.2f}')
-                print()
-    elif opcao_escolhida == 6:
-        if len(compras) == 0:
-            print('Nenhuma compra cadastrada para salvar em arquivo!\n')
-        else:
-            with open('compras.txt', 'w') as arquivo:
-                for compra in compras:
-                    linha = f"{compra['cartao']},{compra['valor']},{compra['data']},{compra['cliente']},{compra['categoria']}\n"
-                    arquivo.write(linha)
-
-            print(f'Compras salvas com sucesso no arquivo compras.txt!\n')
+        if not encontrado:
+            print(f'Cartão de número {numero} não encontrado.')
     else:
         print('Opção inválida!\n')
     
@@ -145,12 +101,21 @@ while opcao_escolhida != 99:
     
     print('1 - Cadastrar nova compra')
     print('2 - Listar compras')
-    print('3 - Cancelar compra')
-    print('4 - Calcular total gasto')
-    print('5 - Gastos por categoria')
-    print('6 - Salvar compras em arquivo')
+    print('3 - Cadastrar novo cartão')
+    print('4 - Listar cartões')
+    print('5 - Alterar dados do cartão')
     print('99 - Sair\n\n')
 
     opcao_escolhida = int(input('Escolha uma opção: '))
 
-print('ByteCard encerrado!')
+
+print('''
+╭━━╮╱╱╱╱╭╮╱╱╱╭━━━╮╱╱╱╱╱╱╭╮╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╭╮╱╱╭╮
+┃╭╮┃╱╱╱╭╯╰╮╱╱┃╭━╮┃╱╱╱╱╱╱┃┃╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱╱┃┃╱╱┃┃
+┃╰╯╰┳╮╱┣╮╭╋━━┫┃╱╰╋━━┳━┳━╯┃╭━━┳━╮╭━━┳━━┳━┳━┳━━┳━╯┣━━┫┃
+┃╭━╮┃┃╱┃┃┃┃┃━┫┃╱╭┫╭╮┃╭┫╭╮┃┃┃━┫╭╮┫╭━┫┃━┫╭┫╭┫╭╮┃╭╮┃╭╮┣╯
+┃╰━╯┃╰━╯┃╰┫┃━┫╰━╯┃╭╮┃┃┃╰╯┃┃┃━┫┃┃┃╰━┫┃━┫┃┃┃┃╭╮┃╰╯┃╰╯┣╮
+╰━━━┻━╮╭┻━┻━━┻━━━┻╯╰┻╯╰━━╯╰━━┻╯╰┻━━┻━━┻╯╰╯╰╯╰┻━━┻━━┻╯
+╱╱╱╱╭━╯┃
+╱╱╱╱╰━━╯
+''')
