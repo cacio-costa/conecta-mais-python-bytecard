@@ -1,10 +1,11 @@
-import os
+import os, pickle
 from modelos import Cartao
 
-cartoes = []
+cartoes = {}
+if os.path.exists('compras'):
+    with open('compras', 'rb') as arquivo:
+        cartoes = pickle.load(arquivo)
 
-
-compras = []
 
 print("""
 ╭━━╮╱╱╱╱╭╮╱╱╱╭━━━╮╱╱╱╱╱╱╭╮
@@ -18,11 +19,15 @@ print("""
 """)
 
 print('# MENU #\n')
-print('1 - Cadastrar nova compra')
-print('2 - Listar compras')
-print('3 - Cadastrar novo cartão')
-print('4 - Listar cartões')
-print('5 - Alterar dados do cartão')
+print('1 - Cadastrar novo cartão')
+print('2 - Listar cartões')
+print('3 - Alterar dados do cartão')
+print('4 - Cadastrar nova compra')
+print('5 - Listar compras')
+print('6 - Cancelar compra')
+print('7 - Calcular total gasto no cartão')
+print('8 - Relatório de gastos por categoria')
+print('9 - Salvar compras em arquivo')
 print('99 - Sair\n\n')
 
 opcao_escolhida = int(input('Escolha uma opção: '))
@@ -33,77 +38,137 @@ while opcao_escolhida != 99:
     print(f'Opção {opcao_escolhida} escolhida...\n')
     
     if opcao_escolhida == 1:
-        cartao = input('Informe o cartão usado na compra: ')
-        valor = float(input('Informe o valor da compra: R$ '))
-        data = input('Informe a data da compra (DD/MM/AAAA): ')
-        cliente = input('Informe o nome do cliente: ')
-        categoria = input('Informe a categoria da compra: ')
-
-        compras.append({
-            'cartao': cartao,
-            'valor': valor,
-            'data': data,
-            'cliente': cliente,
-            'categoria': categoria
-        })
-
-        print(f'Compra de R$ {valor:.2f} cadastrada com sucesso!\n')
-    elif opcao_escolhida == 2:
-        if len(compras) == 0:
-            print('Nenhuma compra cadastrada!\n')
-        else:
-            print('Lista de compras cadastradas:')
-            for compra in compras:
-                print(f"Cartão: {compra['cartao']}, Valor: R$ {compra['valor']:.2f}, Data: {compra['data']}, Cliente: {compra['cliente']}, Categoria: {compra['categoria']}")
-            print()
-    elif opcao_escolhida == 3:
         numero = input('Informe o número do cartão: ')
         titular = input('Informe o nome do titular do cartão: ')
 
         novo_cartao = Cartao(numero, titular)
-        cartoes.append(novo_cartao)
+        cartoes[numero] = novo_cartao
 
         print(f'Cartão {numero} cadastrado com sucesso!\n')
-    elif opcao_escolhida == 4:
+    
+    elif opcao_escolhida == 2:
         if len(cartoes) == 0:
             print('Nenhum cartão cadastrado!\n')
         else:
             print('Cartões cadastrados:')
 
-            for cartao in cartoes:
-                print(f'Número: {cartao._numero}, Titular: {cartao._titular}')
+            for cartao in cartoes.values():
+                print(cartao)
             
             print()
-    elif opcao_escolhida == 5:
-        numero = input('Informe o número do cartão a ser alterado: ')
-        encontrado = False
-
-        for cartao in cartoes:
-            if numero == cartao._numero:
-                encontrado = True
-
-                novo_numero = input('Informe o novo número (deixe em branco para manter o atual): ')
-                if novo_numero != '':
-                    cartao._numero = novo_numero
     
-                novo_titular = input('Informe o novo titular (deixe em branco para manter o atual): ')
-                if novo_titular != '':
-                    cartao._titular = novo_titular
+    elif opcao_escolhida == 3:
+        numero = input('Informe o número do cartão a ser alterado: ')
 
-                print('Dados do cartão alterados com sucesso!')
+        if numero in cartoes:
+            novo_numero = input('Informe o novo número (deixe em branco para manter o atual): ')
+            novo_titular = input('Informe o novo titular (deixe em branco para manter o atual): ')
 
-        if not encontrado:
+            cartao = cartoes[numero]
+            cartao.atualiza_informacoes(novo_numero, novo_titular)
+
+            print('Dados do cartão alterados com sucesso!')
+        else:
             print(f'Cartão de número {numero} não encontrado.')
+    
+    elif opcao_escolhida == 4:
+        numero = input('Informe o número do cartão usado na compra: ')
+
+        if not numero in cartoes:
+            print(f'Cartão {numero} não cadastrado.\n')
+        else:
+            valor = float(input('Informe o valor da compra: R$ '))
+            data = input('Informe a data da compra (DD/MM/AAAA): ')
+            categoria = input('Informe a categoria da compra: ')
+
+            cartao = cartoes[numero]
+            cartao.registra_compra(valor, data, categoria)
+
+            print(f'Compra de R$ {valor:.2f} cadastrada com sucesso no cartão {numero}!\n')
+   
+    elif opcao_escolhida == 5:
+        if len(cartoes) == 0:
+            print('Nenhum cartão nem compra cadastrada!\n')
+        else:
+            for cartao in cartoes.values():
+                print(f'Compras do cartão {cartao.numero} ({cartao.titular}):')
+                
+                if len(cartao.compras) == 0:
+                    print('  - Nenhuma compra cadastrada.')
+                else:
+                    for compra in cartao.compras:
+                        print(f'  - {compra}')
+
+                print()
+
+    elif opcao_escolhida == 6:
+        numero = input('Informe o número do cartão da compra a ser cancelada: ')
+
+        if not numero in cartoes:
+            print(f'Cartão {numero} não cadastrado.\n')
+        else:
+            cartao = cartoes[numero]
+
+            if len(cartao.compras) == 0:
+                print(f'Nenhuma compra cadastrada no cartão {numero}.\n')
+            else:
+                print('Compras cadastradas:')
+                for indice, compra in enumerate(cartao.compras):
+                    print(f'{indice + 1} - {compra}')
+
+                escolha = int(input('Escolha o número da compra a ser cancelada: '))
+                cartao.cancela_compra(escolha - 1)
+                
+                print('Compra cancelada com sucesso!\n')
+   
+    elif opcao_escolhida == 7:
+        numero = input('Informe o número do cartão para calcular o total gasto: ')
+
+        if not numero in cartoes:
+            print(f'Cartão {numero} não cadastrado.\n')
+        else:
+            cartao = cartoes[numero]
+            total_gasto = cartao.calcula_total_gasto()
+
+            print(f'Total gasto no cartão {numero}: R$ {total_gasto:.2f}\n')
+
+    elif opcao_escolhida == 8:
+        if len(cartoes) == 0:
+            print('Nenhum cartão nem compra cadastrada!\n')
+        else:
+            for cartao in cartoes.values():
+                gastos_por_categoria = cartao.calcula_gastos_por_categoria()
+                
+                print(f'Gastos por categoria no cartão {cartao.numero} ({cartao.titular}):')
+                for categoria, total in gastos_por_categoria.items():
+                    print(f'  - {categoria}: R$ {total:.2f}')
+            
+            print()
+
+    elif opcao_escolhida == 9:
+        if len(cartoes) == 0:
+            print('Nenhum cartão nem compra cadastrada para salvar!\n')
+        else:
+            with open('compras', 'wb') as arquivo:
+                pickle.dump(cartoes, arquivo)
+                print(f'Compras salvas com sucesso!\n')
+
     else:
         print('Opção inválida!\n')
     
     input('Pressione Enter para continuar...')
+    os.system('clear' if os.name == 'posix' else 'cls')
     
-    print('1 - Cadastrar nova compra')
-    print('2 - Listar compras')
-    print('3 - Cadastrar novo cartão')
-    print('4 - Listar cartões')
-    print('5 - Alterar dados do cartão')
+    print('# MENU #\n')
+    print('1 - Cadastrar novo cartão')
+    print('2 - Listar cartões')
+    print('3 - Alterar dados do cartão')
+    print('4 - Cadastrar nova compra')
+    print('5 - Listar compras')
+    print('6 - Cancelar compra ')
+    print('7 - Calcular total gasto no cartão')
+    print('8 - Relatório de gastos por categoria')
+    print('9 - Salvar compras em arquivo')
     print('99 - Sair\n\n')
 
     opcao_escolhida = int(input('Escolha uma opção: '))
