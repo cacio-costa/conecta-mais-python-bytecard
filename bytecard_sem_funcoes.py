@@ -1,4 +1,4 @@
-import csv
+import os
 
 compras = []
 try:
@@ -45,6 +45,8 @@ print('99 - Sair\n\n')
 opcao_escolhida = int(input('Escolha uma opção: '))
 
 while opcao_escolhida != 99:
+    os.system('clear' if os.name == 'posix' else 'cls')
+
     print(f'Opção {opcao_escolhida} escolhida...\n')
     
     if opcao_escolhida == 1:
@@ -138,6 +140,8 @@ while opcao_escolhida != 99:
             print(f'Compras salvas com sucesso no arquivo compras.txt!\n')
     else:
         print('Opção inválida!\n')
+    
+    input('Pressione Enter para continuar...')
     
     print('1 - Cadastrar nova compra')
     print('2 - Listar compras')

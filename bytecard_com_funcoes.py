@@ -75,8 +75,10 @@ def lista_compras(compras):
         print('Nenhuma compra cadastrada!\n')
     else:
         print('Lista de compras cadastradas:')
+
         for compra in compras:
             print(f"Cartão: {compra['cartao']}, Valor: R$ {compra['valor']:.2f}, Data: {compra['data']}, Cliente: {compra['cliente']}, Categoria: {compra['categoria']}")
+
         print()
 
 
@@ -138,6 +140,7 @@ def calcula_gastos_por_categoria(compras):
         else:
             for categoria, total in total_por_categoria.items():
                 print(f'{categoria}: R$ {total:.2f}')
+                
             print()
 
 
