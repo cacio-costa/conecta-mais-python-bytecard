@@ -65,6 +65,16 @@ class Cartao:
         return total_por_categoria
     
 
+    def converte_para_dicionario(self):
+        return {
+            "numero": self.numero,
+            "titular": self.titular,
+            "total_gasto": self.calcula_total_gasto(),
+            "gastos_por_categoria": self.calcula_gastos_por_categoria(),
+            "compras": [compra.converte_para_dicionario() for compra in self.compras]
+        }
+    
+
     def __str__(self):
         return f'Número: {self.numero}, Titular: {self.titular}'
         
@@ -100,6 +110,15 @@ class Compra:
     
     def cancelar(self):
         self._status = "cancelada"
+
+    
+    def converte_para_dicionario(self):
+        return {
+            "valor": self.valor,
+            "data": self.data,
+            "categoria": self.categoria,
+            "status": self.status
+        }
 
 
     def __str__(self):
