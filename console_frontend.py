@@ -1,4 +1,5 @@
 import os
+import requests
 
 def exibe_logo_bytecard():
     print("""
@@ -26,71 +27,84 @@ def pede_opcao_do_usuario():
     return opcao
 
 
-def lista_cartoes(cartoes):
+def busca_cartoes():
+    resposta = requests.get('http://localhost:8000/api/cartoes')
+    cartoes = resposta.json()
+
+    return cartoes
+
+def lista_cartoes():
+    cartoes = busca_cartoes()
+
     if len(cartoes) == 0:
         print('Nenhum cartão cadastrado!\n')
     else:
         print('Cartões cadastrados:')
 
-        for cartao in cartoes.values():
-            print(cartao)
+        for cartao in cartoes:
+            print(f'Número: {cartao["numero"]}, Titular: {cartao["titular"]}')
         
         print()
 
 
-def cadastra_compra(cartoes):
+def cadastra_compra():
     numero = input('Informe o número do cartão usado na compra: ')
+    valor = float(input('Informe o valor da compra: R$ '))
+    data = input('Informe a data da compra (DD/MM/AAAA): ')
+    categoria = input('Informe a categoria da compra: ')
 
-    if not numero in cartoes:
-        print(f'Cartão {numero} não cadastrado.\n')
-    else:
-        valor = float(input('Informe o valor da compra: R$ '))
-        data = input('Informe a data da compra (DD/MM/AAAA): ')
-        categoria = input('Informe a categoria da compra: ')
-
-        cartao = cartoes[numero]
-        cartao.registra_compra(valor, data, categoria)
-
-        print(f'Compra de R$ {valor:.2f} cadastrada com sucesso no cartão {numero}!\n')
+    dados_compra = {
+        "valor": valor,
+        "data": data,
+        "categoria": categoria
+    }
+    
+    requests.post(f'http://localhost:8000/api/cartoes/{numero}/compras', json=dados_compra)
+    print(f'Compra de R$ {valor:.2f} cadastrada com sucesso no cartão {numero}!\n')
 
 
-def lista_compras(cartoes):
+def lista_compras():
+    cartoes = busca_cartoes()
+
     if len(cartoes) == 0:
         print('Nenhum cartão nem compra cadastrada!\n')
     else:
-        for cartao in cartoes.values():
-            print(f'Compras do cartão {cartao.numero} ({cartao.titular}):')
+        for cartao in cartoes:
+            print(f'Compras do cartão {cartao["numero"]} ({cartao["titular"]}):')
             
-            if len(cartao.compras) == 0:
+            if len(cartao['compras']) == 0:
                 print('  - Nenhuma compra cadastrada.')
             else:
-                for compra in cartao.compras:
-                    print(f'  - {compra}')
-
+                for compra in cartao['compras']:
+                    print(f'  - Valor: R$ {compra["valor"]:.2f}, Data: {compra["data"]}, Categoria: {compra["categoria"]}, Status: {compra["status"]}')
             print()
 
 
-def calcula_total_gasto(cartoes):
+def calcula_total_gasto():
+    cartoes = busca_cartoes()
+
+    if len(cartoes) == 0:
+        print('Nenhum cartão nem compra cadastrada!\n')
+
+
     numero = input('Informe o número do cartão para calcular o total gasto: ')
+    for cartao in cartoes:
+        if cartao['numero'] == numero:
+            print(f'Total gasto no cartão {cartao["numero"]}: R$ {cartao["total_gasto"]:.2f}\n')
+            return
 
-    if not numero in cartoes:
-        print(f'Cartão {numero} não cadastrado.\n')
-    else:
-        cartao = cartoes[numero]
-        total_gasto = cartao.calcula_total_gasto()
+    print(f'Cartão {numero} não cadastrado.\n')
+    
 
-        print(f'Total gasto no cartão {numero}: R$ {total_gasto:.2f}\n')
+def calcula_gastos_por_categoria():
+    cartoes = busca_cartoes()
 
-
-def calcula_gastos_por_categoria(cartoes):
     if len(cartoes) == 0:
         print('Nenhum cartão nem compra cadastrada!\n')
     else:
-        for cartao in cartoes.values():
-            gastos_por_categoria = cartao.calcula_gastos_por_categoria()
-            
-            print(f'Gastos por categoria no cartão {cartao.numero} ({cartao.titular}):')
-            for categoria, total in gastos_por_categoria.items():
+        for cartao in cartoes:            
+            print(f'Gastos por categoria no cartão {cartao["numero"]} ({cartao["titular"]}):')
+            for categoria, total in cartao['gastos_por_categoria'].items():
                 print(f'  - {categoria}: R$ {total:.2f}')
         
         print()
@@ -102,8 +116,7 @@ def calcula_gastos_por_categoria(cartoes):
 ########################
 exibe_logo_bytecard()
 
-# carrega as compras do arquivo ao iniciar o programa
-cartoes = {}
+
 opcao_escolhida = pede_opcao_do_usuario()
 
 while opcao_escolhida != 99:
@@ -112,15 +125,15 @@ while opcao_escolhida != 99:
     print(f'Opção {opcao_escolhida} escolhida...\n')
     
     if opcao_escolhida == 1:
-        lista_cartoes(cartoes)
+        lista_cartoes()
     elif opcao_escolhida == 2:
-        lista_compras(cartoes)
+        lista_compras()
     elif opcao_escolhida == 3:
-        calcula_total_gasto(cartoes)
+        calcula_total_gasto()
     elif opcao_escolhida == 4:
-        calcula_gastos_por_categoria(cartoes)
+        calcula_gastos_por_categoria()
     elif opcao_escolhida == 5:
-        cadastra_compra(cartoes)
+        cadastra_compra()
     else:
         print('Opção inválida!\n')
 
